@@ -1,0 +1,72 @@
+name: CI/CD Pipeline
+
+# ---------------------------
+# Trigger workflow on push to main
+# ---------------------------
+on:
+  push:
+    branches:
+      - main
+
+# ---------------------------
+# Jobs
+# ---------------------------
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1️⃣ Checkout Code
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # 2️⃣ Setup Node.js
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: "18"
+
+      # 3️⃣ Install Dependencies
+      - name: Install dependencies
+        run: npm install
+
+      # 4️⃣ Run Tests
+      - name: Run tests
+        run: npm test --if-present
+
+      # 5️⃣ Build Project
+      - name: Build the project
+        run: npm run build
+
+      # Save build artifacts for deployment or debugging
+      - name: Upload production build
+        uses: actions/upload-artifact@v3
+        with:
+          name: build-files
+          path: build/
+
+  # ---------------------------
+  # OPTIONAL: Deploy to GitHub Pages
+  # ---------------------------
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # Download build artifacts from previous job
+      - name: Download build artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: build-files
+          path: build
+
+      # Deploy build folder to GitHub Pages
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build
